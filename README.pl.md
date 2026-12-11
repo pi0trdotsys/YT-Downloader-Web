@@ -180,7 +180,7 @@ MIT - zobacz [LICENSE](LICENSE).
 
 <div align="center">
 
-built with ☾ · by <a href="https://pi0tr.dev">piotr</a>
+built with ☾ · by <a href="https://github.com/pi0trdotsys">piotr</a>
 
 <!-- aurora: primary oklch(0.628 0.258 29.2) -->
 </div>
