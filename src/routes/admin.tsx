@@ -10,27 +10,33 @@ import {
   type AdminUserDto,
   type UserAccent,
 } from "@/lib/auth/types.shared";
+import { translate, type Translate } from "@/lib/i18n/language";
+import { useLanguage } from "@/lib/i18n/useLanguage";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({
-    meta: [
-      { title: "YT Downloader — panel admina" },
-      { name: "description", content: "Zarządzanie kontami: loginy, hasła, avatary, role." },
-    ],
-  }),
+  head: ({ match }) => {
+    const { lang } = match.context.language;
+    return {
+      meta: [
+        { title: translate(lang, "admin.title") },
+        { name: "description", content: translate(lang, "admin.description") },
+      ],
+    };
+  },
   component: Admin,
 });
 
-async function readError(res: Response): Promise<string> {
+async function readError(res: Response, t: Translate): Promise<string> {
   try {
     const data = (await res.json()) as { error?: string };
-    return data.error ?? `Żądanie nie powiodło się (${res.status})`;
+    return data.error ?? t("common.requestFailed", { status: res.status });
   } catch {
-    return `Żądanie nie powiodło się (${res.status})`;
+    return t("common.requestFailed", { status: res.status });
   }
 }
 
 function Admin() {
+  const { t } = useLanguage();
   const [users, setUsers] = useState<AdminUserDto[] | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -39,14 +45,14 @@ function Admin() {
     void fetch("/api/admin/users")
       .then(async (res) => {
         if (!res.ok) {
-          toast.error(await readError(res));
+          toast.error(await readError(res, t));
           setUsers([]);
           return;
         }
         const data = (await res.json()) as { users: AdminUserDto[] };
         setUsers(data.users);
       })
-      .catch(() => toast.error("Nie udało się połączyć z serwerem"))
+      .catch(() => toast.error(t("common.serverUnreachable")))
       .finally(() => setLoading(false));
   };
 
@@ -59,17 +65,17 @@ function Admin() {
         <header className="mb-8 flex items-center gap-3 sm:mb-10">
           <Link
             to="/"
-            aria-label="Wróć do pobierania"
+            aria-label={t("admin.back")}
             className="grid size-9 shrink-0 place-items-center rounded-lg border border-border/60 text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
           >
             <ArrowLeft className="size-4" strokeWidth={1.75} />
           </Link>
           <div className="min-w-0">
             <h1 className="font-display text-lg leading-none tracking-tight text-foreground/90 sm:text-xl">
-              Panel admina
+              {t("common.adminPanel")}
             </h1>
             <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-muted-foreground sm:text-[11px]">
-              Konta · loginy · hasła · avatary
+              {t("admin.subtitle")}
             </p>
           </div>
         </header>
@@ -78,14 +84,16 @@ function Admin() {
           <CreateAccountCard onCreated={reload} />
 
           <section className="space-y-3">
-            <p className="label-mono">Konta · {users?.length ?? "…"}</p>
+            <p className="label-mono">
+              {t("admin.accounts")} · {users?.length ?? "…"}
+            </p>
             {loading ? (
               <div className="flex items-center justify-center rounded-2xl border border-dashed border-border/60 py-12 text-muted-foreground">
                 <Loader2 className="size-5 animate-spin" strokeWidth={1.75} />
               </div>
             ) : !users || users.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center font-mono text-[11px] tracking-[0.14em] uppercase text-muted-foreground/70">
-                Brak kont
+                {t("admin.noAccounts")}
               </p>
             ) : (
               <ul className="space-y-3">
@@ -113,6 +121,7 @@ function adminCount(users: AdminUserDto[]): number {
 // --- tworzenie konta ---------------------------------------------------------
 
 function CreateAccountCard({ onCreated }: { onCreated: () => void }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [id, setId] = useState("");
   const [name, setName] = useState("");
@@ -141,15 +150,15 @@ function CreateAccountCard({ onCreated }: { onCreated: () => void }) {
     })
       .then(async (res) => {
         if (!res.ok) {
-          toast.error(await readError(res));
+          toast.error(await readError(res, t));
           return;
         }
-        toast.success(`Konto „${name}” utworzone`);
+        toast.success(t("admin.created", { name }));
         reset();
         setOpen(false);
         onCreated();
       })
-      .catch(() => toast.error("Nie udało się połączyć z serwerem"))
+      .catch(() => toast.error(t("common.serverUnreachable")))
       .finally(() => setBusy(false));
   };
 
@@ -161,7 +170,7 @@ function CreateAccountCard({ onCreated }: { onCreated: () => void }) {
         className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border/60 px-4 py-3.5 font-mono text-[11px] tracking-[0.18em] uppercase text-muted-foreground transition-colors duration-300 hover:border-primary/40 hover:text-foreground"
       >
         <Plus className="size-3.5" strokeWidth={1.75} />
-        Nowe konto
+        {t("admin.newAccount")}
       </button>
     );
   }
@@ -169,28 +178,28 @@ function CreateAccountCard({ onCreated }: { onCreated: () => void }) {
   return (
     <form onSubmit={submit} className="glass relative space-y-4 rounded-2xl p-5 sm:p-6">
       <span aria-hidden className="absolute inset-x-6 top-0 hairline-top opacity-60" />
-      <p className="label-mono">Nowe konto</p>
+      <p className="label-mono">{t("admin.newAccount")}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label="Login (id)">
+        <Field label={t("admin.login")}>
           <input
             required
             value={id}
             onChange={(e) => setId(e.target.value.toLowerCase())}
             pattern="[a-z0-9_-]{2,32}"
-            placeholder="np. dorota"
+            placeholder={t("admin.loginExample")}
             className="field-input"
           />
         </Field>
-        <Field label="Nazwa wyświetlana">
+        <Field label={t("admin.displayName")}>
           <input
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="np. Dorota"
+            placeholder={t("admin.displayNameExample")}
             className="field-input"
           />
         </Field>
-        <Field label="Hasło (min. 8 znaków)">
+        <Field label={t("admin.newAccountPassword")}>
           <input
             required
             type="password"
@@ -201,7 +210,7 @@ function CreateAccountCard({ onCreated }: { onCreated: () => void }) {
             className="field-input"
           />
         </Field>
-        <Field label="Avatar (emoji, opcjonalnie)">
+        <Field label={t("admin.avatarOptional")}>
           <input
             value={avatar}
             onChange={(e) => setAvatar(e.target.value)}
@@ -221,7 +230,7 @@ function CreateAccountCard({ onCreated }: { onCreated: () => void }) {
             onChange={(e) => setRole(e.target.checked ? "admin" : "user")}
             className="size-3.5 accent-primary"
           />
-          Rola admina
+          {t("admin.role")}
         </label>
       </div>
 
@@ -236,7 +245,7 @@ function CreateAccountCard({ onCreated }: { onCreated: () => void }) {
           ) : (
             <Plus className="size-3.5" strokeWidth={1.75} />
           )}
-          Utwórz
+          {t("admin.create")}
         </button>
         <button
           type="button"
@@ -246,7 +255,7 @@ function CreateAccountCard({ onCreated }: { onCreated: () => void }) {
           }}
           className="min-h-10 rounded-lg border border-border/60 px-4 py-2 font-mono text-[11px] tracking-[0.16em] uppercase text-muted-foreground transition-colors duration-300 hover:border-foreground/30 hover:text-foreground"
         >
-          Anuluj
+          {t("common.cancel")}
         </button>
       </div>
     </form>
@@ -269,16 +278,17 @@ function AccentPicker({
   value: UserAccent;
   onChange: (v: UserAccent) => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="flex items-center gap-2">
-      <span className="label-mono text-[10px]">Kolor</span>
+      <span className="label-mono text-[10px]">{t("admin.color")}</span>
       <div className="flex gap-1.5">
         {USER_ACCENTS.map((a) => (
           <button
             key={a}
             type="button"
             onClick={() => onChange(a)}
-            aria-label={a}
+            aria-label={t(`admin.color.${a}`)}
             aria-pressed={value === a}
             className={`size-6 rounded-full border transition-all duration-300 ${accentClasses(a).avatar} ${
               value === a
@@ -303,6 +313,7 @@ function AccountCard({
   onChanged: () => void;
   adminCount: number;
 }) {
+  const { t } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user.name);
   const [avatar, setAvatar] = useState(user.avatar ?? "");
@@ -323,14 +334,14 @@ function AccountCard({
     })
       .then(async (res) => {
         if (!res.ok) {
-          toast.error(await readError(res));
+          toast.error(await readError(res, t));
           return;
         }
-        toast.success("Zapisano zmiany");
+        toast.success(t("admin.saved"));
         setEditing(false);
         onChanged();
       })
-      .catch(() => toast.error("Nie udało się połączyć z serwerem"))
+      .catch(() => toast.error(t("common.serverUnreachable")))
       .finally(() => setBusy(false));
   };
 
@@ -344,34 +355,32 @@ function AccountCard({
     })
       .then(async (res) => {
         if (!res.ok) {
-          toast.error(await readError(res));
+          toast.error(await readError(res, t));
           return;
         }
-        toast.success(`Nowe hasło ustawione dla „${user.name}”`);
+        toast.success(t("admin.passwordSet", { name: user.name }));
         setNewPassword("");
         setPasswordOpen(false);
       })
-      .catch(() => toast.error("Nie udało się połączyć z serwerem"))
+      .catch(() => toast.error(t("common.serverUnreachable")))
       .finally(() => setBusy(false));
   };
 
   const remove = () => {
-    if (
-      !window.confirm(`Usunąć konto „${user.name}” (${user.id})? Tej operacji nie da się cofnąć.`)
-    ) {
+    if (!window.confirm(t("admin.confirmDelete", { name: user.name, id: user.id }))) {
       return;
     }
     setBusy(true);
     void fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, { method: "DELETE" })
       .then(async (res) => {
         if (!res.ok) {
-          toast.error(await readError(res));
+          toast.error(await readError(res, t));
           return;
         }
-        toast.success(`Konto „${user.name}” usunięte`);
+        toast.success(t("admin.deleted", { name: user.name }));
         onChanged();
       })
-      .catch(() => toast.error("Nie udało się połączyć z serwerem"))
+      .catch(() => toast.error(t("common.serverUnreachable")))
       .finally(() => setBusy(false));
   };
 
@@ -391,7 +400,7 @@ function AccountCard({
             {user.role === "admin" ? (
               <span className="flex items-center gap-1 rounded-full border border-primary/40 bg-primary/8 px-2 py-0.5 font-mono text-[9px] tracking-[0.14em] text-primary uppercase">
                 <ShieldCheck className="size-2.5" strokeWidth={2} />
-                admin
+                {t("admin.badge")}
               </span>
             ) : null}
           </div>
@@ -402,8 +411,8 @@ function AccountCard({
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
-            aria-label="Edytuj konto"
-            title="Edytuj"
+            aria-label={t("admin.editAccount")}
+            title={t("admin.edit")}
             onClick={() => setEditing((v) => !v)}
             className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors duration-300 hover:bg-surface-2/60 hover:text-foreground"
           >
@@ -411,8 +420,8 @@ function AccountCard({
           </button>
           <button
             type="button"
-            aria-label="Ustaw nowe hasło"
-            title="Ustaw nowe hasło"
+            aria-label={t("admin.setNewPassword")}
+            title={t("admin.setNewPassword")}
             onClick={() => setPasswordOpen((v) => !v)}
             className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors duration-300 hover:bg-surface-2/60 hover:text-primary"
           >
@@ -420,8 +429,8 @@ function AccountCard({
           </button>
           <button
             type="button"
-            aria-label="Usuń konto"
-            title={isLastAdmin ? "Nie można usunąć ostatniego admina" : "Usuń konto"}
+            aria-label={t("admin.delete")}
+            title={isLastAdmin ? t("admin.cannotDeleteLastAdmin") : t("admin.delete")}
             disabled={isLastAdmin || busy}
             onClick={remove}
             className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors duration-300 hover:bg-surface-2/60 hover:text-destructive disabled:opacity-30"
@@ -434,14 +443,14 @@ function AccountCard({
       {editing ? (
         <div className="space-y-4 border-t border-border/50 pt-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Nazwa wyświetlana">
+            <Field label={t("admin.displayName")}>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="field-input"
               />
             </Field>
-            <Field label="Avatar (emoji)">
+            <Field label={t("admin.avatar")}>
               <input
                 value={avatar}
                 onChange={(e) => setAvatar(e.target.value)}
@@ -462,8 +471,8 @@ function AccountCard({
                 onChange={(e) => setRole(e.target.checked ? "admin" : "user")}
                 className="size-3.5 accent-primary"
               />
-              Rola admina
-              {isLastAdmin ? " (ostatni admin)" : ""}
+              {t("admin.role")}
+              {isLastAdmin ? ` ${t("admin.lastAdmin")}` : ""}
             </label>
           </div>
           <div className="flex items-center gap-2">
@@ -474,14 +483,14 @@ function AccountCard({
               className="flex min-h-9 items-center gap-2 rounded-lg border border-primary/40 bg-primary/8 px-4 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase text-foreground transition-colors duration-300 hover:border-primary/70 hover:bg-primary/16 disabled:opacity-40"
             >
               {busy ? <Loader2 className="size-3.5 animate-spin" strokeWidth={1.75} /> : null}
-              Zapisz
+              {t("common.save")}
             </button>
             <button
               type="button"
               onClick={() => setEditing(false)}
               className="min-h-9 rounded-lg border border-border/60 px-4 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase text-muted-foreground transition-colors duration-300 hover:border-foreground/30 hover:text-foreground"
             >
-              Anuluj
+              {t("common.cancel")}
             </button>
           </div>
         </div>
@@ -489,7 +498,7 @@ function AccountCard({
 
       {passwordOpen ? (
         <form onSubmit={submitPassword} className="space-y-3 border-t border-border/50 pt-4">
-          <Field label="Nowe hasło (min. 8 znaków)">
+          <Field label={t("common.newPassword")}>
             <input
               required
               type="password"
@@ -507,7 +516,7 @@ function AccountCard({
               className="flex min-h-9 items-center gap-2 rounded-lg border border-primary/40 bg-primary/8 px-4 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase text-foreground transition-colors duration-300 hover:border-primary/70 hover:bg-primary/16 disabled:opacity-40"
             >
               {busy ? <Loader2 className="size-3.5 animate-spin" strokeWidth={1.75} /> : null}
-              Ustaw hasło
+              {t("admin.setPassword")}
             </button>
             <button
               type="button"
@@ -517,7 +526,7 @@ function AccountCard({
               }}
               className="min-h-9 rounded-lg border border-border/60 px-4 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase text-muted-foreground transition-colors duration-300 hover:border-foreground/30 hover:text-foreground"
             >
-              Anuluj
+              {t("common.cancel")}
             </button>
           </div>
         </form>

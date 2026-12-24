@@ -22,7 +22,7 @@ Public "yt-to-mp3" sites are littered with ads, give you little control over the
 
 | Download panel | Login and admin panel |
 |:---:|:---:|
-| <img src="docs/screenshots/app.png" width="400" alt="Download panel: pasted link, MP4 in 1080p, transfer at 64% with speed and time left, and a queue of three videos"> | <img src="docs/screenshots/login.png" width="400" alt="Login screen with three profiles to choose from"><br><br><img src="docs/screenshots/admin.png" width="400" alt="Admin panel: list of accounts with buttons for editing, changing the password and deleting"> |
+| <img src="docs/screenshots/en/app.png" width="400" alt="Download panel: pasted link, MP4 in 1080p, transfer at 64% with speed and time left, and a queue of three videos"> | <img src="docs/screenshots/en/login.png" width="400" alt="Login screen with three profiles to choose from"><br><br><img src="docs/screenshots/en/admin.png" width="400" alt="Admin panel: list of accounts with buttons for editing, changing the password and deleting"> |
 
 ## Features
 
@@ -34,6 +34,7 @@ Public "yt-to-mp3" sites are littered with ads, give you little control over the
 - **Nothing stored on the server:** yt-dlp and ffmpeg stream the result straight to the browser, so there is nothing to clean up.
 - **Queue with history:** the browser remembers past downloads, separately for each account, and a failed one can be repeated.
 - **A way around blocks:** if YouTube refuses to serve a video without a login, you can give the worker a `cookies.txt` file.
+- **English and Polish:** the app follows the language of your browser, and you can switch it in the corner of every page.
 - **Only Docker needed:** yt-dlp, ffmpeg and deno are part of the images, and yt-dlp updates itself every time the worker starts.
 
 ## Getting started
@@ -143,7 +144,7 @@ deno is there because yt-dlp needs a JavaScript runtime to decode YouTube signat
 ## Privacy
 
 - Your links and accounts stay on your server. The server connects to YouTube to download videos and to Cloudflare for the tunnel.
-- The download history is kept in your browser (`localStorage`), not on the server.
+- The download history is kept in your browser (`localStorage`), not on the server. The language you pick is saved in a cookie.
 - The pages load their fonts from Google Fonts.
 - `cookies.txt` contains your YouTube session, so treat it like a password.
 
@@ -162,11 +163,11 @@ bun run test         # app (Vitest) and worker (bun test)
 bun run build
 ```
 
-GitHub Actions runs all three on every pull request. The interface only displays state: the queue, progress and session come from the logic layer in `src/lib`, described in the [implementation contract](docs/CLAUDE_CONTRACT.md) (in Polish).
+GitHub Actions runs all three on every pull request. The interface only displays state: the queue, progress and session come from the logic layer in `src/lib`, described in the [implementation contract](docs/CLAUDE_CONTRACT.md) (in Polish). All texts are in `src/lib/i18n/messages.ts` and `worker/src/messages.ts`; a test checks that both languages are complete.
 
 ## Project status
 
-Active. The interface is in Polish only.
+Active.
 
 ## License
 

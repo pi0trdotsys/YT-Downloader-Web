@@ -73,7 +73,11 @@ describe("handleDownloaderApi", () => {
     await handleDownloaderApi(
       new Request("http://localhost/api/public/streams", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          "accept-language": "pl-PL",
+          cookie: "ytdl.lang=en",
+        },
         body: JSON.stringify({
           url: "https://youtube.com/watch?v=x",
           format: "mp3",
@@ -87,6 +91,9 @@ describe("handleDownloaderApi", () => {
     expect(init.body).toContain("youtube.com");
     const headers = init.headers as Headers;
     expect(headers.get("content-type")).toBe("application/json");
+    // Wybór z ciasteczka, nie język przeglądarki: worker ciasteczka nie widzi.
+    expect(headers.get("accept-language")).toBe("en");
+    expect(headers.get("cookie")).toBeNull();
   });
 
   it("body ponad 64KB → 413, worker nie wołany", async () => {

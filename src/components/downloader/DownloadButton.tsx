@@ -1,4 +1,5 @@
 import { ArrowDownToLine, Square } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/useLanguage";
 
 interface DownloadButtonProps {
   busy?: boolean;
@@ -9,6 +10,7 @@ interface DownloadButtonProps {
 }
 
 export function DownloadButton({ busy, disabled, hint, onStart, onCancel }: DownloadButtonProps) {
+  const { t } = useLanguage();
   return (
     <div className="space-y-2">
       <button
@@ -30,7 +32,7 @@ export function DownloadButton({ busy, disabled, hint, onStart, onCancel }: Down
         {busy ? (
           <>
             <Square className="size-3.5" strokeWidth={2} />
-            Przerwij
+            {t("download.stop")}
           </>
         ) : (
           <>
@@ -38,7 +40,7 @@ export function DownloadButton({ busy, disabled, hint, onStart, onCancel }: Down
               className="size-4 text-primary transition-transform duration-500 group-hover:translate-y-0.5"
               strokeWidth={1.75}
             />
-            Pobierz
+            {t("download.start")}
           </>
         )}
       </button>

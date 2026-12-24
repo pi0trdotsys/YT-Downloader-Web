@@ -7,6 +7,8 @@ import {
 import { changeOwnPassword, getPublicUsers, verifyCredentials } from "./users.store.server";
 import { errorMessage, errorStatus } from "./http-error";
 import { changeOwnPasswordInputSchema, loginInputSchema } from "./types.shared";
+import { validate } from "./validation.server";
+import { requestLanguage, translate } from "../i18n/language";
 
 /**
  * `/api/auth/*` — logowanie/wylogowanie/stan sesji. Wzorowane na
@@ -30,27 +32,28 @@ async function handleSession(request: Request): Promise<Response> {
 }
 
 async function handleLogin(request: Request): Promise<Response> {
+  const { lang } = requestLanguage(request);
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return json({ error: "Nieprawidłowe żądanie" }, 400);
+    return json({ error: translate(lang, "error.badRequest") }, 400);
   }
 
   const parsed = loginInputSchema.safeParse(body);
   if (!parsed.success) {
-    return json({ error: "Nieprawidłowe żądanie" }, 400);
+    return json({ error: translate(lang, "error.badRequest") }, 400);
   }
   const { userId, password } = parsed.data;
 
   if (isRateLimited(userId)) {
-    return json({ error: "Zbyt wiele prób — spróbuj za kilka minut" }, 429);
+    return json({ error: translate(lang, "error.tooManyAttempts") }, 429);
   }
 
   const ok = await verifyCredentials(userId, password);
   if (!ok) {
     recordFailedAttempt(userId);
-    return json({ error: "Nieprawidłowy login lub hasło" }, 401);
+    return json({ error: translate(lang, "error.wrongLogin") }, 401);
   }
 
   clearAttempts(userId);
@@ -65,6 +68,7 @@ function handleLogout(): Response {
 
 /** Samoobsługowa zmiana własnego hasła (dowolne konto, nie tylko admin). */
 async function handlePasswordChange(request: Request): Promise<Response> {
+  const { lang } = requestLanguage(request);
   const user = await getSessionUser(request);
   if (!user) return json({ error: "UNAUTHORIZED" }, 401);
 
@@ -72,18 +76,19 @@ async function handlePasswordChange(request: Request): Promise<Response> {
   try {
     body = await request.json();
   } catch {
-    return json({ error: "Nieprawidłowe żądanie" }, 400);
+    return json({ error: translate(lang, "error.badRequest") }, 400);
   }
-  const parsed = changeOwnPasswordInputSchema.safeParse(body);
-  if (!parsed.success) {
-    return json({ error: parsed.error.issues[0]?.message ?? "Nieprawidłowe żądanie" }, 400);
-  }
+  const parsed = validate(changeOwnPasswordInputSchema, body, "error.badRequest", lang);
+  if (parsed.error !== undefined) return json({ error: parsed.error }, 400);
 
   try {
     await changeOwnPassword(user.id, parsed.data.currentPassword, parsed.data.newPassword);
     return json({ ok: true });
   } catch (error) {
-    return json({ error: errorMessage(error, "Nie udało się zmienić hasła") }, errorStatus(error));
+    return json(
+      { error: errorMessage(error, "home.passwordChangeFailed", lang) },
+      errorStatus(error),
+    );
   }
 }
 

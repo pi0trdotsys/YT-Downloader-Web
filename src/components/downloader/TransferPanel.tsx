@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
-import { STATUS_LABEL, formatBytes, formatEta, formatSpeed, type DownloadJob } from "./types";
+import { useLanguage } from "@/lib/i18n/useLanguage";
+import { errorKey } from "@/lib/downloader/errors";
+import { formatBytes, formatEta, formatSpeed, type DownloadJob } from "./types";
 
 interface TransferPanelProps {
   job?: DownloadJob | undefined;
@@ -18,6 +20,8 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 export function TransferPanel({ job, onCancel }: TransferPanelProps) {
+  const { t } = useLanguage();
+  const knownError = job ? errorKey(job) : undefined;
   const progress = job?.progress ?? 0;
   const active = job?.status === "downloading";
   const indeterminate = job?.status === "resolving" || job?.status === "queued";
@@ -51,17 +55,17 @@ export function TransferPanel({ job, onCancel }: TransferPanelProps) {
                     : "bg-muted-foreground/50"
               }`}
             />
-            {STATUS_LABEL[job?.status ?? "idle"]}
+            {t(`status.${job?.status ?? "idle"}`)}
           </span>
           {active && job ? (
             <button
               type="button"
-              aria-label="Anuluj pobieranie"
+              aria-label={t("transfer.cancel")}
               onClick={() => onCancel?.(job.id)}
               className="flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] uppercase text-muted-foreground transition-colors duration-300 hover:border-destructive/60 hover:text-destructive"
             >
               <X className="size-3" strokeWidth={1.5} />
-              Anuluj
+              {t("common.cancel")}
             </button>
           ) : null}
         </div>
@@ -86,14 +90,18 @@ export function TransferPanel({ job, onCancel }: TransferPanelProps) {
 
       <div className="grid grid-cols-2 gap-5 border-t border-border/50 pt-5 sm:grid-cols-3">
         <Metric
-          label="Pobrano"
+          label={t("transfer.downloaded")}
           value={`${formatBytes(job?.downloadedBytes)} / ${formatBytes(job?.totalBytes)}`}
         />
-        <Metric label="Prędkość" value={formatSpeed(job?.speedBytesPerSec)} />
-        <Metric label="ETA" value={formatEta(job?.etaSec)} />
+        <Metric label={t("transfer.speed")} value={formatSpeed(job?.speedBytesPerSec)} />
+        <Metric label={t("transfer.eta")} value={formatEta(job?.etaSec)} />
       </div>
 
-      {job?.error ? <p className="font-mono text-[11px] text-destructive">{job.error}</p> : null}
+      {knownError || job?.error ? (
+        <p className="font-mono text-[11px] text-destructive">
+          {knownError ? t(knownError) : job?.error}
+        </p>
+      ) : null}
     </div>
   );
 }

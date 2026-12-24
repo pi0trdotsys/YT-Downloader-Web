@@ -12,6 +12,8 @@ import {
   setPasswordInputSchema,
   updateAccountInputSchema,
 } from "./types.shared";
+import { validate } from "./validation.server";
+import { requestLanguage, translate } from "../i18n/language";
 
 /**
  * `/api/admin/*` — CRUD kont dla panelu `/admin` (kontrakt: plan "Konta i
@@ -40,6 +42,7 @@ async function readJson(request: Request): Promise<unknown> {
 export async function handleAdminApi(request: Request): Promise<Response | null> {
   const { pathname } = new URL(request.url);
   if (!pathname.startsWith(PREFIX)) return null;
+  const { lang } = requestLanguage(request);
 
   const user = await getSessionUser(request);
   if (!user) return json({ error: "UNAUTHORIZED" }, 401);
@@ -51,10 +54,13 @@ export async function handleAdminApi(request: Request): Promise<Response | null>
     }
 
     if (pathname === "/api/admin/users" && request.method === "POST") {
-      const parsed = createAccountInputSchema.safeParse(await readJson(request));
-      if (!parsed.success) {
-        return json({ error: parsed.error.issues[0]?.message ?? "Nieprawidłowe dane" }, 400);
-      }
+      const parsed = validate(
+        createAccountInputSchema,
+        await readJson(request),
+        "error.badData",
+        lang,
+      );
+      if (parsed.error !== undefined) return json({ error: parsed.error }, 400);
       const created = await createAccount(parsed.data);
       return json({ user: created }, 201);
     }
@@ -62,17 +68,20 @@ export async function handleAdminApi(request: Request): Promise<Response | null>
     const userMatch = /^\/api\/admin\/users\/([a-z0-9_-]{2,32})$/.exec(pathname);
     if (userMatch && request.method === "PATCH") {
       const id = userMatch[1]!;
-      const parsed = updateAccountInputSchema.safeParse(await readJson(request));
-      if (!parsed.success) {
-        return json({ error: parsed.error.issues[0]?.message ?? "Nieprawidłowe dane" }, 400);
-      }
+      const parsed = validate(
+        updateAccountInputSchema,
+        await readJson(request),
+        "error.badData",
+        lang,
+      );
+      if (parsed.error !== undefined) return json({ error: parsed.error }, 400);
       const updated = await updateAccount(id, parsed.data);
       return json({ user: updated });
     }
     if (userMatch && request.method === "DELETE") {
       const id = userMatch[1]!;
       if (id === user.id) {
-        return json({ error: "Nie można usunąć własnego konta, na którym jesteś zalogowany" }, 400);
+        return json({ error: translate(lang, "error.ownAccount") }, 400);
       }
       await deleteAccount(id);
       return json({ ok: true });
@@ -81,19 +90,19 @@ export async function handleAdminApi(request: Request): Promise<Response | null>
     const passwordMatch = /^\/api\/admin\/users\/([a-z0-9_-]{2,32})\/password$/.exec(pathname);
     if (passwordMatch && request.method === "PUT") {
       const id = passwordMatch[1]!;
-      const parsed = setPasswordInputSchema.safeParse(await readJson(request));
-      if (!parsed.success) {
-        return json(
-          { error: parsed.error.issues[0]?.message ?? "Hasło musi mieć min. 8 znaków" },
-          400,
-        );
-      }
+      const parsed = validate(
+        setPasswordInputSchema,
+        await readJson(request),
+        "error.badData",
+        lang,
+      );
+      if (parsed.error !== undefined) return json({ error: parsed.error }, 400);
       await setAccountPassword(id, parsed.data.password);
       return json({ ok: true });
     }
 
     return json({ error: "Not found" }, 404);
   } catch (error) {
-    return json({ error: errorMessage(error, "Błąd wewnętrzny") }, errorStatus(error));
+    return json({ error: errorMessage(error, "error.internal", lang) }, errorStatus(error));
   }
 }

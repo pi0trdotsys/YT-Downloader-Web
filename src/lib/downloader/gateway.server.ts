@@ -1,4 +1,5 @@
 import { getSessionUser } from "../auth/session.server";
+import { requestLanguage } from "../i18n/language";
 
 /**
  * Gateway /api/public/* → worker yt-dlp (Model A z kontraktu §1.1).
@@ -39,7 +40,12 @@ async function forwardToWorker(
     return Response.json({ error: "WORKER_NOT_CONFIGURED" }, { status: 503 });
   }
 
-  const headers = new Headers({ authorization: `Bearer ${token}`, "x-user-id": ownerId });
+  const headers = new Headers({
+    authorization: `Bearer ${token}`,
+    "x-user-id": ownerId,
+    // Worker nie widzi ciasteczka z wyborem, więc dostaje gotowy język.
+    "accept-language": requestLanguage(request).lang,
+  });
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("content-type", contentType);
 

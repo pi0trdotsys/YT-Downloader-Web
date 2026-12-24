@@ -207,7 +207,7 @@ Szczegóły:
 
 ## 8. Błędy
 
-`job.error` renderowane jest dosłownie. Wymagane komunikaty w języku polskim, bez stack trace:
+Znane kody (`errorCode`) mają komunikaty w obu językach w `src/lib/i18n/messages.ts` (`job.*`), a `job.error` bez kodu renderowane jest dosłownie. Bez stack trace. Po polsku:
 
 | Przyczyna                         | Komunikat                                 |
 | --------------------------------- | ----------------------------------------- |

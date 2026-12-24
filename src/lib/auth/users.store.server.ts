@@ -232,7 +232,7 @@ export async function countAdmins(store?: StoreFile): Promise<number> {
 export async function createAccount(input: CreateAccountInput): Promise<AdminUserDto> {
   const store = await load();
   if (store.users.some((u) => u.id === input.id)) {
-    throw httpError(409, "Konto o tym loginie już istnieje");
+    throw httpError(409, "error.accountExists");
   }
   const now = Date.now();
   const user: StoredUser = {
@@ -253,11 +253,11 @@ export async function createAccount(input: CreateAccountInput): Promise<AdminUse
 export async function updateAccount(id: string, patch: UpdateAccountInput): Promise<AdminUserDto> {
   const store = await load();
   const user = store.users.find((u) => u.id === id);
-  if (!user) throw httpError(404, "Nie znaleziono konta");
+  if (!user) throw httpError(404, "error.accountNotFound");
 
   if (patch.role && patch.role !== user.role && user.role === "admin" && patch.role !== "admin") {
     if ((await countAdmins(store)) <= 1) {
-      throw httpError(409, "Nie można odebrać roli admina ostatniemu adminowi");
+      throw httpError(409, "error.lastAdminRole");
     }
   }
 
@@ -274,9 +274,9 @@ export async function updateAccount(id: string, patch: UpdateAccountInput): Prom
 export async function deleteAccount(id: string): Promise<void> {
   const store = await load();
   const user = store.users.find((u) => u.id === id);
-  if (!user) throw httpError(404, "Nie znaleziono konta");
+  if (!user) throw httpError(404, "error.accountNotFound");
   if (user.role === "admin" && (await countAdmins(store)) <= 1) {
-    throw httpError(409, "Nie można usunąć ostatniego konta admina");
+    throw httpError(409, "error.lastAdminDelete");
   }
   store.users = store.users.filter((u) => u.id !== id);
   await persist();
@@ -285,7 +285,7 @@ export async function deleteAccount(id: string): Promise<void> {
 export async function setAccountPassword(id: string, password: string): Promise<void> {
   const store = await load();
   const user = store.users.find((u) => u.id === id);
-  if (!user) throw httpError(404, "Nie znaleziono konta");
+  if (!user) throw httpError(404, "error.accountNotFound");
   user.password = hashPassword(password);
   user.updatedAt = Date.now();
   await persist();
@@ -299,9 +299,9 @@ export async function changeOwnPassword(
 ): Promise<void> {
   const store = await load();
   const user = store.users.find((u) => u.id === id);
-  if (!user) throw httpError(404, "Nie znaleziono konta");
+  if (!user) throw httpError(404, "error.accountNotFound");
   const ok = await verifyPassword(currentPassword, user.password);
-  if (!ok) throw httpError(401, "Aktualne hasło jest nieprawidłowe");
+  if (!ok) throw httpError(401, "error.wrongCurrentPassword");
   user.password = hashPassword(newPassword);
   user.updatedAt = Date.now();
   await persist();

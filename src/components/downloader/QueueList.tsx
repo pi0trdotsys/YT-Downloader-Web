@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, RotateCcw, X } from "lucide-react";
-import { STATUS_LABEL, formatDuration, type DownloadJob } from "./types";
+import { useLanguage } from "@/lib/i18n/useLanguage";
+import { formatDuration, type DownloadJob } from "./types";
 
 interface QueueListProps {
   jobs: DownloadJob[];
@@ -27,6 +28,7 @@ export function QueueList({
   onRetry,
   onClearFinished,
 }: QueueListProps) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(defaultOpen);
   const activeCount = jobs.filter(
     (j) => j.status === "downloading" || j.status === "resolving",
@@ -45,8 +47,8 @@ export function QueueList({
             className={`size-3 shrink-0 transition-transform duration-500 ${open ? "" : "-rotate-90"}`}
             strokeWidth={1.5}
           />
-          Kolejka · {jobs.length}
-          {activeCount > 0 ? ` · ${activeCount} aktywne` : ""}
+          {t("queue.title")} · {jobs.length}
+          {activeCount > 0 ? ` · ${t("queue.active", { count: activeCount })}` : ""}
         </button>
         <button
           type="button"
@@ -54,7 +56,7 @@ export function QueueList({
           disabled={jobs.length === 0}
           className="min-h-9 shrink-0 rounded-full border border-border/60 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground transition-colors duration-300 hover:border-foreground/30 hover:text-foreground disabled:opacity-30"
         >
-          wyczyść
+          {t("queue.clear")}
         </button>
       </div>
 
@@ -66,7 +68,7 @@ export function QueueList({
         <div className="overflow-hidden">
           {jobs.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border/60 px-4 py-8 text-center font-mono text-[11px] tracking-[0.14em] uppercase text-muted-foreground/70">
-              Kolejka jest pusta
+              {t("queue.empty")}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -86,7 +88,7 @@ export function QueueList({
                       <p className="truncate text-sm text-foreground">{job.title ?? job.url}</p>
                       <p className="mt-0.5 font-mono text-[10px] tabular-nums text-muted-foreground sm:text-[11px]">
                         {job.format} · {job.quality} · {formatDuration(job.durationSec)} ·{" "}
-                        {STATUS_LABEL[job.status]}
+                        {t(`status.${job.status}`)}
                         {busy ? ` ${job.progress.toFixed(0)}%` : ""}
                       </p>
                       {busy ? (
@@ -102,8 +104,8 @@ export function QueueList({
                       {job.status === "error" ? (
                         <button
                           type="button"
-                          aria-label="Ponów"
-                          title="Ponów"
+                          aria-label={t("queue.retry")}
+                          title={t("queue.retry")}
                           onClick={() => onRetry?.(job.id)}
                           className="grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors duration-300 hover:bg-surface-2/60 hover:text-foreground"
                         >
@@ -113,8 +115,8 @@ export function QueueList({
                       {busy ? (
                         <button
                           type="button"
-                          aria-label="Anuluj"
-                          title="Anuluj"
+                          aria-label={t("common.cancel")}
+                          title={t("common.cancel")}
                           onClick={() => onCancel?.(job.id)}
                           className="grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors duration-300 hover:bg-surface-2/60 hover:text-destructive"
                         >
