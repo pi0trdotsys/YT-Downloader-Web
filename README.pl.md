@@ -36,13 +36,16 @@
 
 <div align="center">
 
-**logowanie - profile picker**
-
-<img src="docs/screenshots/login.png" alt="Ekran logowania - trzy profile użytkowników" width="640" />
-
 **panel pobierania**
 
-<img src="docs/screenshots/app.png" alt="Główny panel - pole URL, format, jakość, postęp, kolejka" width="640" />
+<img src="docs/screenshots/app.png" alt="Główny panel - wklejony link, MP4 1080p, pobieranie na 64% z prędkością i czasem do końca, kolejka" width="640" />
+
+<table>
+<tr>
+<td align="center"><b>logowanie - profile picker</b><br/><img src="docs/screenshots/login.png" alt="Ekran logowania - trzy profile użytkowników" width="390" /></td>
+<td align="center"><b>panel admina - konta</b><br/><img src="docs/screenshots/admin.png" alt="Panel admina - lista kont z przyciskami edycji, hasła i usuwania" width="390" /></td>
+</tr>
+</table>
 
 </div>
 
@@ -136,12 +139,12 @@ aplikacja pod `127.0.0.1:3000` (za ekranem logowania). Pliki trafiają do
        wolumen ./downloads → pobrane pliki
 ```
 
-| warstwa     | opis                                                      |
-| ----------- | ---------------------------------------------------------- |
-| **app**     | TanStack Start · SSR · `node-server` · logowanie (sesja)   |
+| warstwa     | opis                                                          |
+| ----------- | ------------------------------------------------------------- |
+| **app**     | TanStack Start · SSR · `node-server` · logowanie (sesja)      |
 | **gateway** | `/api/public/*` → reverse proxy do workera, izolacja per-user |
-| **worker**  | yt-dlp + ffmpeg + deno · Bun · SSE + limity                |
-| **tunel**   | Cloudflare Tunnel → Twoja poddomena                        |
+| **worker**  | yt-dlp + ffmpeg + deno · Bun · SSE + limity                   |
+| **tunel**   | Cloudflare Tunnel → Twoja poddomena                           |
 
 ## Interfejs
 
