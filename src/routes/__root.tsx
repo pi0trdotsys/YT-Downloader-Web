@@ -11,24 +11,26 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
+import { LanguageSwitch } from "../components/i18n/LanguageSwitch";
 import { SplashScreen } from "../components/studio/SplashScreen";
+import { currentLanguage } from "../lib/i18n/current";
+import { LanguageContext, useLanguage } from "../lib/i18n/useLanguage";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
+  const { t } = useLanguage();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{t("page.notFound")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t("page.notFoundHint")}</p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            {t("page.home")}
           </Link>
         </div>
       </div>
@@ -37,6 +39,7 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+  const { t } = useLanguage();
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -46,12 +49,8 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("page.failed")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("page.failedHint")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -60,13 +59,13 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            {t("page.retry")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {t("page.home")}
           </a>
         </div>
       </div>
@@ -75,7 +74,8 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  beforeLoad: () => ({ language: currentLanguage() }),
+  head: ({ match }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -114,7 +114,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // iOS sam dokleja swój squircle, więc gotowe zaokrąglenie w źródle
       // dawałoby podwójne/niespójne krawędzie.
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
+      {
+        rel: "manifest",
+        href:
+          match.context.language?.lang === "en"
+            ? "/manifest.en.webmanifest"
+            : "/manifest.webmanifest",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -124,14 +130,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { language } = Route.useRouteContext();
+
   return (
-    <html lang="en">
+    <html lang={language.lang}>
       <head>
         <HeadContent />
       </head>
       <body>
         <SplashScreen />
-        {children}
+        <LanguageContext value={language}>{children}</LanguageContext>
         <Scripts />
       </body>
     </html>
@@ -140,12 +148,18 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { t } = useLanguage();
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      <Toaster position="bottom-right" theme="dark" />
+      <LanguageSwitch />
+      <Toaster
+        position="bottom-right"
+        theme="dark"
+        containerAriaLabel={t("common.notifications")}
+      />
     </QueryClientProvider>
   );
 }

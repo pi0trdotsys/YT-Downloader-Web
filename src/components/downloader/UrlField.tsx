@@ -1,4 +1,5 @@
 import { Link2, CheckCircle2, AlertTriangle, ClipboardPaste, X } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/useLanguage";
 import type { UrlFieldState } from "./types";
 
 interface UrlFieldProps {
@@ -20,6 +21,7 @@ export function UrlField({
   hint,
   message,
 }: UrlFieldProps) {
+  const { t } = useLanguage();
   const ringClass =
     state === "valid"
       ? "border-primary/50 shadow-[var(--glow-primary)]"
@@ -43,7 +45,7 @@ export function UrlField({
           od sm: wracają na jeden wiersz, bo wtedy obie się mieszczą. */}
       <div className="flex flex-col gap-1 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-2">
         <label htmlFor="yt-url" className="label-mono sm:truncate">
-          Wklej link z YouTube
+          {t("url.label")}
         </label>
         {hint ? (
           <span className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground/70 sm:shrink-0 sm:truncate sm:text-[11px]">
@@ -74,14 +76,14 @@ export function UrlField({
           inputMode="url"
           enterKeyHint="go"
           placeholder="https://www.youtube.com/watch?v=..."
-          aria-label="Adres URL filmu YouTube"
+          aria-label={t("url.field")}
           aria-invalid={state === "invalid"}
           className="h-10 w-full min-w-0 bg-transparent font-mono text-[13px] tracking-tight text-foreground outline-none placeholder:text-muted-foreground/40 disabled:opacity-50 sm:text-sm"
         />
         {value ? (
           <button
             type="button"
-            aria-label="Wyczyść pole"
+            aria-label={t("url.clear")}
             onClick={() => onChange("")}
             className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors duration-300 hover:bg-surface-2/60 hover:text-foreground"
           >
@@ -90,7 +92,7 @@ export function UrlField({
         ) : (
           <button
             type="button"
-            aria-label="Wklej ze schowka"
+            aria-label={t("url.paste")}
             onClick={() => void handlePaste()}
             className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors duration-300 hover:bg-surface-2/60 hover:text-foreground"
           >

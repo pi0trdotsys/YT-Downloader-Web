@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { messages } from "../i18n/messages";
+
 /**
  * Współdzielone DTO logowania (klient/serwer). Bez sufiksu `.server` —
  * bezpieczne do importu przez komponenty (np. `src/routes/login.tsx`).
@@ -47,7 +49,7 @@ export const accountIdSchema = z
   .string()
   .min(2)
   .max(32)
-  .regex(/^[a-z0-9_-]+$/, "Dozwolone: litery a-z, cyfry, myślnik, podkreślenie");
+  .regex(/^[a-z0-9_-]+$/, messages.pl["error.loginCharacters"]);
 
 export const accountNameSchema = z.string().min(1).max(64);
 export const accountAvatarSchema = z.string().max(8);

@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 
+import { localizedError } from "./messages";
+
 /**
  * Integracja z yt-dlp/ffmpeg: budowanie argumentów, parsowanie postępu
  * (--progress-template + --newline), klasyfikacja błędów na kody DTO.
@@ -112,7 +114,7 @@ export function probe(url: string): Promise<YtdlMetadata> {
           entries: [],
         });
       } catch (error) {
-        reject(new Error(`Nie udało się sparsować metadanych: ${String(error)}`));
+        reject(localizedError("badMetadata", { detail: String(error) }));
       }
     });
   });

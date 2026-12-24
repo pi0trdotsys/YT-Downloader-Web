@@ -17,29 +17,28 @@ import { useDownloader } from "@/lib/downloader/useDownloader";
 import { parseYoutubeUrl } from "@/lib/downloader/validate";
 import type { SessionResponseDto, SessionUser } from "@/lib/auth/types.shared";
 import { accentClasses, initials } from "@/lib/auth/avatar";
+import { translate } from "@/lib/i18n/language";
+import { useLanguage } from "@/lib/i18n/useLanguage";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "YT Downloader — pobieranie" },
-      {
-        name: "description",
-        content:
-          "Minimalistyczny interfejs do pobierania filmów i audio z YouTube — pole URL, format MP3/MP4, postęp transferu i kolejka zadań.",
-      },
-      { property: "og:title", content: "YT Downloader — pobieranie" },
-      {
-        property: "og:description",
-        content: "Minimalistyczny interfejs do pobierania filmów i audio z YouTube.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ match }) => {
+    const { lang } = match.context.language;
+    return {
+      meta: [
+        { title: translate(lang, "home.title") },
+        { name: "description", content: translate(lang, "home.description") },
+        { property: "og:title", content: translate(lang, "home.title") },
+        { property: "og:description", content: translate(lang, "home.ogDescription") },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: Index,
 });
 
 function Index() {
+  const { t } = useLanguage();
   const [url, setUrl] = useState("");
   const [format, setFormat] = useState<MediaFormat>("mp4");
   const [quality, setQuality] = useState<string>(DEFAULT_QUALITY.mp4);
@@ -94,8 +93,8 @@ function Index() {
       (j) => j.status === "downloading" || j.status === "resolving",
     ).length;
     const done = jobs.filter((j) => j.status === "done").length;
-    return `Aktywne pobierania: ${active}. Ukończone: ${done}.`;
-  }, [jobs]);
+    return t("home.announcement", { active, done });
+  }, [jobs, t]);
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-background">
@@ -117,7 +116,7 @@ function Index() {
                 {me.avatar ?? initials(me.name)}
               </span>
               <span>
-                Zalogowano jako <span className="text-foreground">{me.name}</span>
+                {t("home.signedInAs")} <span className="text-foreground">{me.name}</span>
               </span>
               <span aria-hidden>·</span>
               <button
@@ -126,7 +125,7 @@ function Index() {
                 className="flex items-center gap-1 underline-offset-4 transition-colors hover:text-foreground hover:underline"
               >
                 <KeyRound className="size-3" strokeWidth={1.75} />
-                Zmień hasło
+                {t("home.changePassword")}
               </button>
               {me.role === "admin" ? (
                 <>
@@ -136,7 +135,7 @@ function Index() {
                     className="flex items-center gap-1 underline-offset-4 transition-colors hover:text-foreground hover:underline"
                   >
                     <ShieldCheck className="size-3" strokeWidth={1.75} />
-                    Panel admina
+                    {t("common.adminPanel")}
                   </Link>
                 </>
               ) : null}
@@ -146,7 +145,7 @@ function Index() {
                 onClick={handleLogout}
                 className="underline-offset-4 transition-colors hover:text-foreground hover:underline"
               >
-                Wyloguj
+                {t("home.signOut")}
               </button>
             </div>
             {passwordOpen ? <ChangePasswordForm onDone={() => setPasswordOpen(false)} /> : null}
@@ -164,10 +163,10 @@ function Index() {
             hint="watch · shorts · playlist"
             message={
               urlState === "invalid"
-                ? "To nie wygląda na poprawny link YouTube (watch, shorts, playlist lub youtu.be)."
+                ? t("url.invalid")
                 : urlState === "valid"
-                  ? "Link rozpoznany — wybierz format i jakość."
-                  : "Obsługiwane: youtube.com/watch, /shorts, /playlist oraz youtu.be."
+                  ? t("url.valid")
+                  : t("url.supported")
             }
           />
 
@@ -185,9 +184,9 @@ function Index() {
               activeJob
                 ? undefined
                 : urlState === "neutral"
-                  ? "Wklej link, aby rozpocząć"
+                  ? t("download.pasteFirst")
                   : urlState === "invalid"
-                    ? "Popraw link, aby rozpocząć"
+                    ? t("download.fixLink")
                     : `${format.toUpperCase()} · ${quality}`
             }
             onStart={handleStart}
@@ -225,6 +224,7 @@ function Index() {
 /** Samoobsługowa zmiana własnego hasła (`PUT /api/auth/password`) — dostępna
  *  dla każdego zalogowanego konta, nie tylko admina. */
 function ChangePasswordForm({ onDone }: { onDone: () => void }) {
+  const { t } = useLanguage();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -240,15 +240,15 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
       .then(async (res) => {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         if (!res.ok) {
-          toast.error(data.error ?? "Nie udało się zmienić hasła");
+          toast.error(data.error ?? t("home.passwordChangeFailed"));
           return;
         }
-        toast.success("Hasło zmienione");
+        toast.success(t("home.passwordChanged"));
         setCurrent("");
         setNext("");
         onDone();
       })
-      .catch(() => toast.error("Nie udało się połączyć z serwerem"))
+      .catch(() => toast.error(t("common.serverUnreachable")))
       .finally(() => setBusy(false));
   };
 
@@ -261,7 +261,7 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
         <input
           required
           type="password"
-          placeholder="Aktualne hasło"
+          placeholder={t("home.currentPassword")}
           value={current}
           onChange={(e) => setCurrent(e.target.value)}
           autoComplete="current-password"
@@ -271,7 +271,7 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
           required
           type="password"
           minLength={8}
-          placeholder="Nowe hasło (min. 8 znaków)"
+          placeholder={t("common.newPassword")}
           value={next}
           onChange={(e) => setNext(e.target.value)}
           autoComplete="new-password"
@@ -284,14 +284,14 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
           disabled={busy}
           className="min-h-9 rounded-lg border border-primary/40 bg-primary/8 px-4 py-1.5 font-mono text-[10px] tracking-[0.16em] uppercase text-foreground transition-colors duration-300 hover:border-primary/70 hover:bg-primary/16 disabled:opacity-40"
         >
-          Zapisz
+          {t("common.save")}
         </button>
         <button
           type="button"
           onClick={onDone}
           className="min-h-9 rounded-lg border border-border/60 px-4 py-1.5 font-mono text-[10px] tracking-[0.16em] uppercase text-muted-foreground transition-colors duration-300 hover:border-foreground/30 hover:text-foreground"
         >
-          Anuluj
+          {t("common.cancel")}
         </button>
       </div>
     </form>

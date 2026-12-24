@@ -4,18 +4,24 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, LockKeyhole } from "luci
 
 import type { PublicUser, SessionResponseDto } from "@/lib/auth/types.shared";
 import { accentClasses, initials } from "@/lib/auth/avatar";
+import { translate } from "@/lib/i18n/language";
+import { useLanguage } from "@/lib/i18n/useLanguage";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({
-    meta: [
-      { title: "YT Downloader — logowanie" },
-      { name: "description", content: "Logowanie do prywatnej usługi pobierania z YouTube." },
-    ],
-  }),
+  head: ({ match }) => {
+    const { lang } = match.context.language;
+    return {
+      meta: [
+        { title: translate(lang, "login.title") },
+        { name: "description", content: translate(lang, "login.description") },
+      ],
+    };
+  },
   component: Login,
 });
 
 function Login() {
+  const { t } = useLanguage();
   const [users, setUsers] = useState<PublicUser[] | null>(null);
   const [selected, setSelected] = useState<PublicUser | null>(null);
   const [password, setPassword] = useState("");
@@ -74,14 +80,14 @@ function Login() {
       .then(async (res) => {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         if (!res.ok) {
-          setError(data.error ?? "Nie udało się zalogować");
+          setError(data.error ?? t("login.failed"));
           setBusy(false);
           return;
         }
         window.location.assign("/");
       })
       .catch(() => {
-        setError("Przerwane połączenie — spróbuj ponownie");
+        setError(t("common.connectionLost"));
         setBusy(false);
       });
   };
@@ -115,16 +121,14 @@ function Login() {
           {selected === null ? (
             <>
               <div className="space-y-1 text-center">
-                <p className="label-mono">Dostęp prywatny</p>
-                <p className="text-sm text-muted-foreground">Wybierz profil, aby się zalogować</p>
+                <p className="label-mono">{t("login.private")}</p>
+                <p className="text-sm text-muted-foreground">{t("login.chooseProfile")}</p>
               </div>
 
               {users === null ? (
-                <p className="label-mono text-center">Ładowanie…</p>
+                <p className="label-mono text-center">{t("login.loading")}</p>
               ) : users.length === 0 ? (
-                <p className="text-center text-sm text-destructive">
-                  Brak skonfigurowanych użytkowników — sprawdź zmienne AUTH_USER_1..3
-                </p>
+                <p className="text-center text-sm text-destructive">{t("login.noUsers")}</p>
               ) : (
                 <div className="grid grid-cols-3 gap-2 sm:gap-4">
                   {users.map((user) => {
@@ -156,7 +160,7 @@ function Login() {
                 <button
                   type="button"
                   onClick={goBack}
-                  aria-label="Wróć do wyboru profilu"
+                  aria-label={t("login.back")}
                   className="grid size-8 shrink-0 place-items-center rounded-lg border border-border/60 text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                 >
                   <ArrowLeft className="size-4" strokeWidth={1.75} />
@@ -172,7 +176,7 @@ function Login() {
               </div>
 
               <div className="space-y-3">
-                <span className="label-mono">Hasło</span>
+                <span className="label-mono">{t("common.password")}</span>
                 <div
                   className={`group relative flex items-center gap-3 rounded-xl border bg-surface-2/30 px-4 py-4 transition-all duration-300 ${
                     error
@@ -191,7 +195,7 @@ function Login() {
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={busy}
                     autoComplete="current-password"
-                    aria-label="Hasło"
+                    aria-label={t("common.password")}
                     className="w-full min-w-0 bg-transparent font-mono text-sm tracking-tight text-foreground outline-none disabled:opacity-50"
                   />
                 </div>
@@ -220,7 +224,7 @@ function Login() {
                     strokeWidth={1.75}
                   />
                 )}
-                Zaloguj
+                {t("login.submit")}
               </button>
             </form>
           )}

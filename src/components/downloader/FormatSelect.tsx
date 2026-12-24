@@ -1,4 +1,6 @@
 import { AudioLines, Film } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/useLanguage";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { QUALITY_OPTIONS, type MediaFormat } from "./types";
 
 interface FormatSelectProps {
@@ -9,9 +11,9 @@ interface FormatSelectProps {
   disabled?: boolean;
 }
 
-const FORMATS: { id: MediaFormat; label: string; sub: string; Icon: typeof Film }[] = [
-  { id: "mp3", label: "MP3", sub: "Tylko audio", Icon: AudioLines },
-  { id: "mp4", label: "MP4", sub: "Wideo + audio", Icon: Film },
+const FORMATS: { id: MediaFormat; label: string; sub: MessageKey; Icon: typeof Film }[] = [
+  { id: "mp3", label: "MP3", sub: "format.audio", Icon: AudioLines },
+  { id: "mp4", label: "MP4", sub: "format.video", Icon: Film },
 ];
 
 export function FormatSelect({
@@ -21,11 +23,12 @@ export function FormatSelect({
   onQualityChange,
   disabled,
 }: FormatSelectProps) {
+  const { t } = useLanguage();
   return (
     <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
       <div className="space-y-3">
-        <span className="label-mono">Format</span>
-        <div role="radiogroup" aria-label="Format pliku" className="grid grid-cols-2 gap-2">
+        <span className="label-mono">{t("format.label")}</span>
+        <div role="radiogroup" aria-label={t("format.group")} className="grid grid-cols-2 gap-2">
           {FORMATS.map(({ id, label, sub, Icon }) => {
             const active = format === id;
             return (
@@ -50,7 +53,7 @@ export function FormatSelect({
                 />
                 <span className="min-w-0">
                   <span className="block font-display text-base leading-tight">{label}</span>
-                  <span className="block truncate text-[11px] text-muted-foreground">{sub}</span>
+                  <span className="block truncate text-[11px] text-muted-foreground">{t(sub)}</span>
                 </span>
                 <span
                   aria-hidden
@@ -65,7 +68,7 @@ export function FormatSelect({
       </div>
 
       <div className="space-y-3">
-        <span className="label-mono">Jakość</span>
+        <span className="label-mono">{t("format.quality")}</span>
         <div className="flex flex-wrap gap-2">
           {QUALITY_OPTIONS[format].map((q) => {
             const active = q === quality;

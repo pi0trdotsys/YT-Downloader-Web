@@ -67,6 +67,41 @@ function authHeaders(extra?: Record<string, string>): Record<string, string> {
 }
 
 describe("createHandler — integracja z atrapami yt-dlp/ffmpeg", () => {
+  it("odpowiada w języku z Accept-Language, a bez niego po polsku", async () => {
+    const { createHandler } = await import("./app");
+    const handle = createHandler(SECRET);
+    const post = async (lang?: string) => {
+      const headers = authHeaders(lang ? { "accept-language": lang } : {});
+      const body = JSON.stringify({ url: "https://youtu.be/x", format: "avi", quality: "" });
+      const res = await handle(
+        new Request("http://localhost/streams", { method: "POST", headers, body }),
+      );
+      return ((await res.json()) as { error: string }).error;
+    };
+    expect(await post("en")).toBe("The format must be mp3 or mp4");
+    expect(await post("pl")).toBe("Format musi być mp3 lub mp4");
+    expect(await post()).toBe("Format musi być mp3 lub mp4");
+  });
+
+  it("podaje parametr w komunikacie o zbyt długim filmie", async () => {
+    process.env["MAX_DURATION_SEC"] = "10";
+    try {
+      const { createHandler } = await import("./app");
+      const body = JSON.stringify({ url: "https://youtu.be/x", format: "mp3", quality: "320kbps" });
+      const res = await createHandler(SECRET)(
+        new Request("http://localhost/streams", {
+          method: "POST",
+          headers: authHeaders({ "accept-language": "en" }),
+          body,
+        }),
+      );
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "The video is over the length limit (10 s)" });
+    } finally {
+      delete process.env["MAX_DURATION_SEC"];
+    }
+  });
+
   it("odrzuca żądania bez Bearer token", async () => {
     const { createHandler } = await import("./app");
     const handle = createHandler(SECRET);

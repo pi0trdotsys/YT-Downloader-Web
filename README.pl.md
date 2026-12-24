@@ -22,7 +22,7 @@ Publiczne strony typu „yt-to-mp3” są zaśmiecone reklamami, dają mało kon
 
 | Panel pobierania | Logowanie i panel admina |
 |:---:|:---:|
-| <img src="docs/screenshots/app.png" width="400" alt="Panel pobierania: wklejony link, MP4 w 1080p, transfer na 64% z prędkością i pozostałym czasem oraz kolejka trzech filmów"> | <img src="docs/screenshots/login.png" width="400" alt="Ekran logowania z trzema profilami do wyboru"><br><br><img src="docs/screenshots/admin.png" width="400" alt="Panel admina: lista kont z przyciskami edycji, zmiany hasła i usuwania"> |
+| <img src="docs/screenshots/pl/app.png" width="400" alt="Panel pobierania: wklejony link, MP4 w 1080p, transfer na 64% z prędkością i pozostałym czasem oraz kolejka trzech filmów"> | <img src="docs/screenshots/pl/login.png" width="400" alt="Ekran logowania z trzema profilami do wyboru"><br><br><img src="docs/screenshots/pl/admin.png" width="400" alt="Panel admina: lista kont z przyciskami edycji, zmiany hasła i usuwania"> |
 
 ## Funkcje
 
@@ -34,6 +34,7 @@ Publiczne strony typu „yt-to-mp3” są zaśmiecone reklamami, dają mało kon
 - **Nic nie zostaje na serwerze:** yt-dlp i ffmpeg wysyłają wynik strumieniem prosto do przeglądarki, więc nie ma czego sprzątać.
 - **Kolejka z historią:** przeglądarka pamięta wcześniejsze pobrania, osobno dla każdego konta, a nieudane można ponowić.
 - **Sposób na blokady:** jeśli YouTube nie chce wydać filmu bez logowania, możesz dać workerowi plik `cookies.txt`.
+- **Po polsku i po angielsku:** aplikacja wybiera język przeglądarki, a przełączysz go w rogu każdej strony.
 - **Wystarczy Docker:** yt-dlp, ffmpeg i deno są częścią obrazów, a yt-dlp aktualizuje się sam przy każdym starcie workera.
 
 ## Jak zacząć
@@ -143,7 +144,7 @@ deno jest potrzebne, bo yt-dlp używa środowiska JavaScript do odczytania sygna
 ## Prywatność
 
 - Linki i konta zostają na Twoim serwerze. Serwer łączy się z YouTube, żeby pobierać filmy, i z Cloudflare, żeby działał tunel.
-- Historia pobrań jest w Twojej przeglądarce (`localStorage`), a nie na serwerze.
+- Historia pobrań jest w Twojej przeglądarce (`localStorage`), a nie na serwerze. Wybrany język zapisuje się w ciasteczku.
 - Strony pobierają czcionki z Google Fonts.
 - Plik `cookies.txt` zawiera Twoją sesję YouTube, więc traktuj go jak hasło.
 
@@ -162,11 +163,11 @@ bun run test         # aplikacja (Vitest) i worker (bun test)
 bun run build
 ```
 
-GitHub Actions uruchamia te trzy polecenia w każdym pull requeście. Interfejs tylko wyświetla stan: kolejka, postęp i sesja pochodzą z warstwy logiki w `src/lib`, opisanej w [kontrakcie implementacyjnym](docs/CLAUDE_CONTRACT.md).
+GitHub Actions uruchamia te trzy polecenia w każdym pull requeście. Interfejs tylko wyświetla stan: kolejka, postęp i sesja pochodzą z warstwy logiki w `src/lib`, opisanej w [kontrakcie implementacyjnym](docs/CLAUDE_CONTRACT.md). Wszystkie teksty są w `src/lib/i18n/messages.ts` i `worker/src/messages.ts`, a test sprawdza, czy oba języki są kompletne.
 
 ## Status projektu
 
-Aktywny. Interfejs jest tylko po polsku.
+Aktywny.
 
 ## Licencja
 

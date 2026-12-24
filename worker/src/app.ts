@@ -5,6 +5,7 @@ import {
   type StartInput,
   type StreamDto,
 } from "./streams";
+import { languageOf, translate, type Lang, type MessageKey, type MessageParams } from "./messages";
 import { verifyBearer, verifyTicketToken } from "./tokens";
 
 /**
@@ -38,21 +39,27 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-function errorResponse(error: unknown): Response {
-  const err = error as { statusCode?: number; message?: string };
+function errorResponse(error: unknown, lang: Lang): Response {
+  const err = error as {
+    statusCode?: number;
+    message?: string;
+    key?: MessageKey;
+    params?: MessageParams;
+  };
   const status = typeof err.statusCode === "number" ? err.statusCode : 500;
-  return json({ error: err.message ?? "Błąd wewnętrzny workera" }, status);
+  if (err.key) return json({ error: translate(lang, err.key, err.params) }, status);
+  return json({ error: err.message ?? translate(lang, "internal") }, status);
 }
 
 async function readJson(request: Request): Promise<Record<string, unknown>> {
   const raw = await request.text();
-  if (raw.length > 64 * 1024) throw httpError(413, "Payload too large");
+  if (raw.length > 64 * 1024) throw httpError(413, "tooLarge");
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object") throw new Error("bad");
     return parsed as Record<string, unknown>;
   } catch {
-    throw httpError(400, "Nieprawidłowy JSON");
+    throw httpError(400, "badJson");
   }
 }
 
@@ -62,13 +69,13 @@ export function parseStartInput(body: Record<string, unknown>): StartInput {
   const quality = typeof body["quality"] === "string" ? body["quality"] : "";
 
   if (!/^https?:\/\//i.test(url) || url.length > 2048) {
-    throw httpError(400, "Nieprawidłowy adres URL");
+    throw httpError(400, "badUrl");
   }
   if (format !== "mp3" && format !== "mp4") {
-    throw httpError(400, "Format musi być mp3 lub mp4");
+    throw httpError(400, "badFormat");
   }
   if (!QUALITY_OPTIONS[format].includes(quality)) {
-    throw httpError(400, "Niedozwolona jakość dla wybranego formatu");
+    throw httpError(400, "badQuality");
   }
   return { url, format, quality };
 }
@@ -210,7 +217,7 @@ export function createHandler(secret: string): (request: Request) => Promise<Res
 
       return json({ error: "Not found" }, 404);
     } catch (error) {
-      return errorResponse(error);
+      return errorResponse(error, languageOf(request));
     }
   };
 }

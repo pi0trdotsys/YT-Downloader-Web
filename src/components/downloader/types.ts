@@ -26,6 +26,8 @@ export interface DownloadJob {
   downloadedBytes?: number | undefined;
   totalBytes?: number | undefined;
   error?: string | undefined;
+  /** Kod z workera; gdy jest, `errorKey` daje komunikat w języku interfejsu. */
+  errorCode?: string | undefined;
 }
 
 export type UrlFieldState = "neutral" | "valid" | "invalid";
@@ -38,16 +40,6 @@ export const QUALITY_OPTIONS: Record<MediaFormat, string[]> = {
 export const DEFAULT_QUALITY: Record<MediaFormat, string> = {
   mp3: "320kbps",
   mp4: "1080p",
-};
-
-export const STATUS_LABEL: Record<JobStatus, string> = {
-  idle: "Oczekuje",
-  queued: "W kolejce",
-  resolving: "Analiza",
-  downloading: "Pobieranie",
-  done: "Pobrano",
-  error: "Błąd",
-  canceled: "Anulowano",
 };
 
 export function formatBytes(bytes?: number): string {

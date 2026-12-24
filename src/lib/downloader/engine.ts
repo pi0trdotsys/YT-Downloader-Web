@@ -1,5 +1,8 @@
 import type { DownloadJob } from "@/components/downloader/types";
 
+import { browserLanguage, translate } from "@/lib/i18n/language";
+
+import { NESTED_PLAYLIST_ERROR } from "./errors";
 import {
   createStreamResponseSchema,
   streamDtoSchema,
@@ -31,17 +34,6 @@ type VideoTicket = Extract<CreateStreamResponse, { kind: "video" }>;
 
 const TERMINAL_STATUSES = new Set<DownloadJob["status"]>(["done", "error", "canceled"]);
 const SSE_RECONNECT_DELAYS_MS = [1000, 2000, 5000, 10000];
-
-/** Mapowanie kod → komunikat PL (kontrakt §8 — jedno miejsce po stronie klienta). */
-const ERROR_MESSAGES: Record<string, string> = {
-  GEO: "Film niedostępny w Twoim regionie",
-  PRIVATE: "Wymagane logowanie (wideo prywatne)",
-  NOT_FOUND: "Nie znaleziono filmu pod tym adresem",
-  DISK: "Brak miejsca na dysku",
-  NETWORK: "Przerwane połączenie — spróbuj ponownie",
-  AGE: "Film z ograniczeniem wiekowym",
-  UNKNOWN: "Nie udało się pobrać pliku",
-};
 
 function isTerminal(status: DownloadJob["status"]): boolean {
   return TERMINAL_STATUSES.has(status);
@@ -86,7 +78,8 @@ function toUiJob(record: LocalRecord): DownloadJob {
     etaSec: record.etaSec,
     downloadedBytes: record.downloadedBytes,
     totalBytes: record.totalBytes,
-    error: record.errorCode ? (ERROR_MESSAGES[record.errorCode] ?? record.error) : record.error,
+    error: record.error,
+    errorCode: record.errorCode,
   };
 }
 
@@ -115,7 +108,9 @@ async function readError(res: Response): Promise<Error> {
   } catch {
     // body nie jest JSON-em — poniżej generyczny komunikat
   }
-  return new Error(`Żądanie nie powiodło się (${res.status})`);
+  return new Error(
+    translate(browserLanguage().lang, "common.requestFailed", { status: res.status }),
+  );
 }
 
 /** Zapis do localStorage — bez `ticketId`/`token`: bilety są jednorazowe i
@@ -323,7 +318,7 @@ export class HttpDownloaderEngine {
     if (data.kind === "playlist") {
       // Playlista wewnątrz pozycji playlisty nie powinna się zdarzyć —
       // traktujemy jako błąd tej pozycji, reszta kolejki jedzie dalej.
-      this.upsert({ ...record, status: "error", error: "Nieobsługiwany link (playlista)" });
+      this.upsert({ ...record, status: "error", error: NESTED_PLAYLIST_ERROR });
       this.activeId = null;
       this.pumpQueue();
       return;

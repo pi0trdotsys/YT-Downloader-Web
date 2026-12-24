@@ -18,6 +18,7 @@ import {
   type JobErrorCode,
   type ProgressUpdate,
 } from "./ytdlp";
+import { localizedError, type MessageKey, type MessageParams } from "./messages";
 import { ticketToken, verifyTicketToken } from "./tokens";
 
 /**
@@ -66,8 +67,8 @@ export interface HttpError extends Error {
   statusCode: number;
 }
 
-export function httpError(statusCode: number, message: string): HttpError {
-  return Object.assign(new Error(message), { statusCode });
+export function httpError(statusCode: number, key: MessageKey, params?: MessageParams): HttpError {
+  return Object.assign(localizedError(key, params), { statusCode });
 }
 
 const execFileAsync = promisify(execFile);
@@ -124,13 +125,13 @@ export class StreamRegistry {
     if (metadata.isPlaylist) {
       const entries = metadata.entries.slice(0, this.maxPlaylistItems);
       if (entries.length === 0) {
-        throw httpError(400, "Playlista jest pusta lub niedostępna");
+        throw httpError(400, "emptyPlaylist");
       }
       return { kind: "playlist", title: metadata.title, entries };
     }
 
     if (metadata.durationSec && metadata.durationSec > maxDurationSec()) {
-      throw httpError(400, `Film przekracza limit długości (${maxDurationSec()} s)`);
+      throw httpError(400, "tooLong", { seconds: maxDurationSec() });
     }
 
     const id = randomUUID();
@@ -210,15 +211,15 @@ export class StreamRegistry {
     ownerId: string,
   ): Promise<{ stream: ReadableStream<Uint8Array>; filename: string }> {
     const ticket = this.tickets.get(id);
-    if (!ticket || ticket.ownerId !== ownerId) throw httpError(404, "Nie znaleziono biletu");
-    if (!verifyTicketToken(id, token, this.secret)) throw httpError(403, "Nieprawidłowy token");
-    if (ticket.consumed) throw httpError(409, "Ten link już został użyty");
+    if (!ticket || ticket.ownerId !== ownerId) throw httpError(404, "ticketNotFound");
+    if (!verifyTicketToken(id, token, this.secret)) throw httpError(403, "badToken");
+    if (ticket.consumed) throw httpError(409, "linkUsed");
     if (Date.now() > ticket.expiresAt) {
       this.tickets.delete(id);
-      throw httpError(410, "Link wygasł — uruchom pobieranie ponownie");
+      throw httpError(410, "linkExpired");
     }
     if (this.activeCount() >= this.maxConcurrent) {
-      throw httpError(429, "Za dużo aktywnych pobrań — spróbuj za chwilę");
+      throw httpError(429, "tooManyStreams");
     }
 
     ticket.consumed = true;
@@ -239,7 +240,7 @@ export class StreamRegistry {
       const shown = message.slice(-512);
       this.finish(ticket, { ...ticket.dto, status: "error", errorCode: code, error: shown });
       await this.teardown(ticket);
-      throw httpError(502, shown);
+      throw Object.assign(new Error(shown), { statusCode: 502 });
     }
   }
 

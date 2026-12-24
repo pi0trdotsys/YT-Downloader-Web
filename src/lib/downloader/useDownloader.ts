@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import type { DownloadJob } from "@/components/downloader/types";
 import type { SessionResponseDto } from "@/lib/auth/types.shared";
+import { useLanguage } from "@/lib/i18n/useLanguage";
 
 import { getDownloaderEngine, type HttpDownloaderEngine } from "./engine";
 import { parseYoutubeUrl } from "./validate";
@@ -48,6 +49,7 @@ function persist(engine: HttpDownloaderEngine, userId: string): void {
 }
 
 export function useDownloader() {
+  const { t } = useLanguage();
   const engine = useMemo(() => getDownloaderEngine(), []);
   const [jobs, setJobs] = useState<DownloadJob[]>([]);
   const hydratedRef = useRef(false);
@@ -95,16 +97,16 @@ export function useDownloader() {
   const start = useCallback(
     async (input: StartInput): Promise<void> => {
       if (!parseYoutubeUrl(input.url)) {
-        toast.error("Nieprawidłowy adres YouTube");
+        toast.error(t("download.badUrl"));
         return;
       }
       try {
         await engine.start(input);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Nie udało się rozpocząć pobierania");
+        toast.error(error instanceof Error ? error.message : t("download.startFailed"));
       }
     },
-    [engine],
+    [engine, t],
   );
 
   const cancel = useCallback(
@@ -119,10 +121,10 @@ export function useDownloader() {
       try {
         await engine.retry(jobId);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Nie udało się ponowić zadania");
+        toast.error(error instanceof Error ? error.message : t("download.retryFailed"));
       }
     },
-    [engine],
+    [engine, t],
   );
 
   const clearFinished = useCallback(() => {
