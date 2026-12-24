@@ -36,13 +36,16 @@
 
 <div align="center">
 
-**login - profile picker**
-
-<img src="docs/screenshots/login.png" alt="Login screen - three user profiles" width="640" />
-
 **download panel**
 
-<img src="docs/screenshots/app.png" alt="Main panel - URL field, format, quality, progress, queue" width="640" />
+<img src="docs/screenshots/app.png" alt="Main panel - pasted link, MP4 1080p, transfer at 64% with speed and ETA, queue" width="640" />
+
+<table>
+<tr>
+<td align="center"><b>login - profile picker</b><br/><img src="docs/screenshots/login.png" alt="Login screen - three user profiles" width="390" /></td>
+<td align="center"><b>admin panel - accounts</b><br/><img src="docs/screenshots/admin.png" alt="Admin panel - list of accounts with edit, password and delete buttons" width="390" /></td>
+</tr>
+</table>
 
 </div>
 
@@ -117,12 +120,12 @@ The app is available at `127.0.0.1:3000` (behind the login screen). Files land i
        volume ./downloads → downloaded files
 ```
 
-| layer       | description                                                |
-| ----------- | ---------------------------------------------------------- |
-| **app**     | TanStack Start · SSR · `node-server` · login (session)     |
+| layer       | description                                                       |
+| ----------- | ----------------------------------------------------------------- |
+| **app**     | TanStack Start · SSR · `node-server` · login (session)            |
 | **gateway** | `/api/public/*` → reverse proxy to the worker, per-user isolation |
-| **worker**  | yt-dlp + ffmpeg + deno · Bun · SSE + limits                |
-| **tunnel**  | Cloudflare Tunnel → your subdomain                         |
+| **worker**  | yt-dlp + ffmpeg + deno · Bun · SSE + limits                       |
+| **tunnel**  | Cloudflare Tunnel → your subdomain                                |
 
 ## Interface
 
