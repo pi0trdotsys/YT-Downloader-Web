@@ -271,3 +271,144 @@
     opacity: 1;
   }
 }
+
+/* --- ekran startowy (components/studio/SplashScreen.tsx) ----------------
+   Warstwy ruszają się tylko przez transform i opacity, więc start aplikacji
+   ich nie przycina. Tło gaśnie samym CSS-em, także po błędzie skryptu. */
+
+.splash:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #0a0a0a;
+  animation: splash-out 0.16s 0.74s ease-in both;
+}
+
+.splash-tile {
+  position: relative;
+  width: min(34vw, 136px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 26.6%;
+  background: #0a0a0a;
+  box-shadow: inset 0 0 0 5px rgb(255 0 0 / 55%);
+  animation: splash-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.splash-tile svg,
+.splash-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.splash-arrow {
+  animation: splash-arrow 0.6s 0.06s both;
+}
+
+.splash-tray,
+.splash-fill svg {
+  animation: splash-tray 0.2s 0.5s ease-out both;
+}
+
+/* Kreska tacki w osi 19–45 z 64, więc skala od lewej jej krawędzi (z zaokrągleniem). */
+.splash-fill {
+  transform-origin: 25.8% 50%;
+  animation: splash-fill 0.4s 0.1s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+.splash-glow {
+  position: absolute;
+  width: min(120vw, 480px);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(255 0 0 / 38%), transparent);
+  animation: splash-glow 0.4s 0.46s ease-out both;
+}
+
+.splash-studio {
+  position: absolute;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 500 13px/1 var(--font-mono);
+  animation: splash-studio 0.3s 0.12s ease-out both;
+}
+
+.splash-studio svg {
+  width: 32px;
+  height: 24px;
+}
+
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+@keyframes splash-arrow {
+  0% {
+    transform: translateY(-75%);
+    animation-timing-function: ease-in;
+  }
+  40% {
+    transform: translateY(85%);
+    animation-timing-function: step-end;
+  }
+  41% {
+    transform: translateY(-75%);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  76% {
+    transform: translateY(3.5%);
+    animation-timing-function: ease-out;
+  }
+  88% {
+    transform: translateY(-4%);
+    animation-timing-function: ease-in;
+  }
+}
+
+@keyframes splash-tray {
+  35% {
+    transform: translateY(4%);
+  }
+}
+
+@keyframes splash-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes splash-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+}
+
+@keyframes splash-studio {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

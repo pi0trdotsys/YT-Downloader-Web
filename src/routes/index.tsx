@@ -7,6 +7,7 @@ import { FormatSelect } from "@/components/downloader/FormatSelect";
 import { TransferPanel } from "@/components/downloader/TransferPanel";
 import { DownloadButton } from "@/components/downloader/DownloadButton";
 import { QueueList } from "@/components/downloader/QueueList";
+import { StudioMark } from "@/components/studio/StudioMark";
 import {
   DEFAULT_QUALITY,
   type MediaFormat,
@@ -212,7 +213,9 @@ function Index() {
         <div className="pointer-events-auto flex items-center gap-1.5 font-mono text-[10px] tracking-[0.22em] text-muted-foreground transition-colors hover:text-foreground sm:text-[11px]">
           <span>Crafted with</span>
           <Heart className="size-3 fill-primary/20 text-primary animate-pulse" aria-hidden />
-          <span>by NullPointerStudio</span>
+          <span>by</span>
+          <StudioMark className="h-3 w-4" />
+          <span>NullPointer Studio</span>
         </div>
       </footer>
     </main>

@@ -26,12 +26,15 @@ export function TransferPanel({ job, onCancel }: TransferPanelProps) {
     <div className="glass relative space-y-6 rounded-2xl p-5 sm:p-7">
       <span aria-hidden className="absolute inset-x-6 top-0 hairline-top opacity-60" />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+      {/* Procent, status i „Anuluj" nie mieszczą się obok siebie na telefonie:
+          przycisk schodzi tam pod status, a na bardzo wąskim ekranie oba pod
+          procent. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="font-display text-5xl leading-none tabular-nums tracking-tight sm:text-6xl">
           {progress.toFixed(1)}
           <span className="ml-1 font-mono text-lg text-muted-foreground sm:text-xl">%</span>
         </span>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
+        <div className="ml-auto flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-3">
           <span
             className={`flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[10px] tracking-[0.2em] uppercase ${
               job?.status === "error"
